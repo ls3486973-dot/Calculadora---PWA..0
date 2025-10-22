@@ -1,0 +1,249 @@
+// Nome do cache e lista de arquivos a serem armazenados
+const CACHE_NAME = 'calculadora-pwa-v1';
+const urlsToCache = [
+    './',
+    './index.html',
+    './manifest.json',
+];
+
+// Instalação do Service Worker: Abre o cache e armazena os arquivos principais
+self.addEventListener('install', event => {
+    event.waitUntil(
+        caches.open(CACHE_NAME)
+            .then(cache => {
+                console.log('Cache aberto com sucesso');
+                return cache.addAll(urlsToCache);
+            })
+    );
+    self.skipWaiting();
+});
+
+// Intercepta as requisições: Tenta servir a partir do cache primeiro
+self.addEventListener('fetch', event => {
+    event.respondWith(
+        caches.match(event.request)
+            .then(response => {
+                // Retorna a resposta do cache, se existir
+                if (response) {
+                    return response;
+                }
+                // Senão, faz a requisição na rede
+                return fetch(event.request);
+            })
+    );
+});
+
+// Limpeza de caches: Remove caches antigos (para quando você atualizar o app)
+self.addEventListener('activate', event => {
+    const cacheWhitelist = [CACHE_NAME];
+    event.waitUntil(
+        caches.keys().then(cacheNames => {
+            return Promise.all(
+                cacheNames.map(cacheName => {
+                    if (cacheWhitelist.indexOf(cacheName) === -1) {
+                        return caches.delete(cacheName);
+                    }
+                })
+            );
+        })
+    );
+    return self.clients.claim();
+});
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Calculadora PWA</title>
+    <!-- Configurações para comportar-se como um aplicativo -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="theme-color" content="#1f2937">
+
+    <!-- ADICIONADO: Link para o arquivo de manifesto (para ícone, nome, etc.) -->
+    <link rel="manifest" href="./manifest.json">
+
+    <!-- Carrega Tailwind CSS para estilização moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Define a fonte Inter (padrão de apps modernos) e garante que o corpo ocupe 100% da tela */
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #1f2937; /* Fundo escuro */
+        }
+        /* Estilo para garantir que o contêiner principal da calculadora seja responsivo */
+        .calculator-container {
+            width: 100%;
+            max-width: 400px; /* Limite de largura para desktop */
+            min-height: 100vh; /* Altura mínima na visualização de app */
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end; /* Alinha o conteúdo (visor e botões) ao fundo */
+            padding: 16px;
+            background-color: #1f2937;
+        }
+        /* Estilo para o grid de botões */
+        .grid-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px; /* Espaçamento entre os botões */
+        }
+        /* Estilo base para todos os botões (para garantir o tamanho do toque) */
+        button {
+            height: 80px;
+            font-size: 1.8rem;
+            transition: background-color 0.1s;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-container">
+        <!-- VISOR -->
+        <input type="text" id="display" disabled value="0"
+               class="text-white text-6xl bg-transparent border-none w-full text-right mb-4 pr-2 focus:outline-none h-24">
+
+        <!-- BOTÕES -->
+        <div class="grid-buttons">
+            <!-- Linha 1: Funções/Operadores Secundários -->
+            <button class="bg-gray-500 text-white rounded-full hover:bg-gray-600" onclick="clearDisplay()">C</button>
+            <button class="bg-gray-500 text-white rounded-full hover:bg-gray-600" onclick="appendOperator('%')">%</button>
+            <button class="bg-gray-500 text-white rounded-full hover:bg-gray-600" onclick="appendOperator('/')">÷</button>
+            <button class="bg-orange-500 text-white rounded-full hover:bg-orange-600" onclick="appendOperator('*')">×</button>
+
+            <!-- Linha 2: Números 7, 8, 9 -->
+            <button class="bg-gray-700 text-white rounded-full hover:bg-gray-600" onclick="appendNumber('7')">7</button>
+            <button class="bg-gray-700 text-white rounded-full hover:bg-gray-600" onclick="appendNumber('8')">8</button>
+            <button class="bg-gray-700 text-white rounded-full hover:bg-gray-600" onclick="appendNumber('9')">9</button>
+            <button class="bg-orange-500 text-white rounded-full hover:bg-orange-600" onclick="appendOperator('-')">-</button>
+
+            <!-- Linha 3: Números 4, 5, 6 -->
+            <button class="bg-gray-700 text-white rounded-full hover:bg-gray-600" onclick="appendNumber('4')">4</button>
+            <button class="bg-gray-700 text-white rounded-full hover:bg-gray-600" onclick="appendNumber('5')">5</button>
+            <button class="bg-gray-700 text-white rounded-full hover:bg-gray-600" onclick="appendNumber('6')">6</button>
+            <button class="bg-orange-500 text-white rounded-full hover:bg-orange-600" onclick="appendOperator('+')">+</button>
+
+            <!-- Linha 4: Números 1, 2, 3 -->
+            <button class="bg-gray-700 text-white rounded-full hover:bg-gray-600" onclick="appendNumber('1')">1</button>
+            <button class="bg-gray-700 text-white rounded-full hover:bg-gray-600" onclick="appendNumber('2')">2</button>
+            <button class="bg-gray-700 text-white rounded-full hover:bg-gray-600" onclick="appendNumber('3')">3</button>
+
+            <!-- Linha 5: 0, Ponto e Igual -->
+            <button class="bg-gray-700 text-white rounded-full hover:bg-gray-600 col-span-2" onclick="appendNumber('0')">0</button>
+            <button class="bg-gray-700 text-white rounded-full hover:bg-gray-600" onclick="appendNumber('.')">,</button>
+            <button class="bg-orange-500 text-white rounded-full hover:bg-orange-600" onclick="calculateResult()">=</button>
+        </div>
+    </div>
+
+    <script>
+        // Variável para acessar o visor
+        const display = document.getElementById('display');
+
+        // Adiciona um número (ou ponto) ao visor
+        function appendNumber(number) {
+            // Se o visor estiver em "0" e o número não for um ponto, substitui
+            if (display.value === '0' && number !== '.') {
+                display.value = number;
+            } else if (display.value === 'Erro' || display.value === 'Sintaxe Inválida') {
+                // Se estiver com erro, começa uma nova entrada
+                display.value = number;
+            } else {
+                display.value += number;
+            }
+        }
+
+        // Adiciona um operador ao visor
+        function appendOperator(operator) {
+            const value = display.value.toString();
+            const lastChar = value.slice(-1);
+
+            if (value === 'Erro' || value === 'Sintaxe Inválida') return;
+
+            // Evita duplicidade de operadores no final
+            if (['+', '-', '*', '/', '%'].includes(lastChar)) {
+                // Se o último caractere for um operador, substitui pelo novo
+                display.value = value.slice(0, -1) + operator;
+            } else {
+                display.value += operator;
+            }
+        }
+
+        // Limpa o visor, voltando para '0'
+        function clearDisplay() {
+            display.value = '0';
+        }
+
+        // Calcula o resultado final
+        function calculateResult() {
+            let expression = display.value.replace(/×/g, '*').replace(/÷/g, '/');
+
+            try {
+                // Remove o '%' temporariamente para usar a função eval()
+                if (expression.includes('%')) {
+                     // Lógica simples para porcentagem: transforma X% em X/100
+                    expression = expression.replace(/%/g, '/100');
+                }
+                
+                let result = eval(expression);
+                
+                if (isFinite(result) && !isNaN(result)) {
+                    // Arredonda para 8 casas decimais e remove zeros finais
+                    display.value = parseFloat(result.toFixed(8)).toString();
+                } else {
+                    display.value = "Erro";
+                }
+            } catch (e) {
+                // Captura erros de sintaxe (ex: 5+)
+                display.value = "Sintaxe Inválida";
+            }
+        }
+
+        // Garante que o visor inicie com 0
+        window.onload = clearDisplay;
+
+        // --- CÓDIGO PARA REGISTRAR O SERVICE WORKER (TORNA O APP INSTALÁVEL E OFFLINE) ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                // Registra o service worker a partir do arquivo service-worker.js
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registrado com sucesso:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('Falha no registro do ServiceWorker:', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
+{
+  "name": "Calculadora Pro",
+  "short_name": "Calc Pro",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1f2937",
+  "theme_color": "#1f2937",
+  "icons": [
+    {
+      "src": "https://placehold.co/192x192/0E7490/ffffff?text=C",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://placehold.co/512x512/0E7490/ffffff?text=C",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "description": "Uma calculadora moderna e simples que funciona offline.",
+  "orientation": "portrait"
+}
+
